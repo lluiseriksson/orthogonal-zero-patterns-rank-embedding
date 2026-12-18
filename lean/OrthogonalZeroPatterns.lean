@@ -626,7 +626,7 @@ theorem z_pattern_fully_indecomposable_bound
     omega
 
 -- ============================================================================
--- PART V. Algebraic Field Obstructions: MacLane 8_3 (Ordered Fields / R) & Perles 9_3 (Q)
+-- PART V. Algebraic Field Obstructions: MacLane 8_3 (Ordered Fields / R) & Perles (9,9) 28-incidence (Q)
 -- ============================================================================
 
 class CommField (K : Type u) where
@@ -961,10 +961,10 @@ theorem maclane_impossible_over_ordered_field {K : Type u} [OrderedCommField K]
   exact OrderedCommField.not_le_zero_of_pos _ h1_rhs h4
 
 -- ============================================================================
--- PART VI. Perles 9_3 Exact Determinant Obstruction & Non-Realizability over Q
+-- PART VI. Perles (9,9) 28-incidence Exact Determinant Obstruction & Non-Realizability over Q
 -- ============================================================================
 
-/-- Lemma 3.1(a) (Perles 9_3 First Collinearity Determinant over ANY Field K):
+/-- Lemma 3.1(a) (Perles (9,9) 28-incidence First Collinearity Determinant over ANY Field K):
     For p2 = (a, 1, 1), p3 = (1, b, 1), p5 = (1, -1, 0), det3(p2, p3, p5) = a - b. -/
 theorem perles_det1_identity (a b : K) :
     det3 (a, one, one) (one, b, one) (one, neg one, zero) = sub a b := by
@@ -972,7 +972,7 @@ theorem perles_det1_identity (a b : K) :
   simp only [one_mul, mul_one, mul_zero, zero_add, mul_neg, neg_neg]
   rw [add_assoc a one (add (neg one) (neg b)), ← add_assoc one (neg one) (neg b), add_neg, zero_add]
 
-/-- Lemma 3.1(b) (Perles 9_3 Second Collinearity Determinant over ANY Field K):
+/-- Lemma 3.1(b) (Perles (9,9) 28-incidence Second Collinearity Determinant over ANY Field K):
     For p3 = (1, a, 1), p4 = (0, 1, 1), p6 = (a, 1, 0), det3(p3, p4, p6) = a^2 - a - 1. -/
 theorem perles_det2_identity (a : K) :
     det3 (one, a, one) (zero, one, one) (a, one, zero) = sub (sub (sq a) a) one := by
@@ -981,7 +981,7 @@ theorem perles_det2_identity (a : K) :
   rw [add_comm (neg one) (mul a a), add_assoc (mul a a) (neg one) (neg a),
       add_comm (neg one) (neg a), ← add_assoc]
 
-/-- Lemma 3.1 (Perles 9_3 Combined Obstruction over ANY Field K):
+/-- Lemma 3.1 (Perles (9,9) 28-incidence Combined Obstruction over ANY Field K):
     If p2=(a,1,1), p3=(1,b,1), p5=(1,-1,0) are orthogonal to nonzero v5, and
     p3=(1,b,1), p4=(0,1,1), p6=(a,1,0) are orthogonal to nonzero v7, then
     a = b and a^2 - a - 1 = 0. -/
@@ -1129,7 +1129,7 @@ def P_ML (i j : Fin 8) : Bool :=
   | 7, 1 | 7, 4 | 7, 5 => false
   | _, _ => true
 
-/-- Exact Perles 9_3 symmetric zero-pattern P_Perles (9 x 9). -/
+/-- Exact Perles (9,9) 28-incidence symmetric zero-pattern P_Perles (9 x 9). -/
 def P_Perles (i j : Fin 9) : Bool :=
   match i.val, j.val with
   | 0, 0 | 0, 1 | 0, 8 => false

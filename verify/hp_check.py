@@ -1,14 +1,15 @@
 """
-50-digit high-precision mpmath verification suite (HP_ALL_PASS) for:
+60-digit high-precision mpmath verification suite (HP_ALL_PASS) for:
   "Disproof of the Djokovic-Severini-Szollosi Zero-Pattern Conjectures and
    ETR-Completeness of Orthogonal Support Realizability"
 
-Explicitly constructs and verifies at 60 decimal digits (reporting 50-digit residuals):
-  1. X_16 in U(16) (MacLane 8_3 Hermitian unitary, Tr=0, exact zero pattern Z(P_ML, 3, 0))
+Explicitly constructs and verifies at 60 decimal working digits (reporting
+entrywise max-norm ||M||_max = max_{i,j} |M_{ij}| residuals and 12-significant-digit
+nonzero entry minima) for all six explicit witnesses:
+  1. X_16 in U(16) (MacLane 8_3 Hermitian unitary, Tr=0)
   2. X_17^(+1), X_17^(-1) in U(17) (MacLane extensions, Tr=+1 and Tr=-1)
-  3. Y_18 in O(18) (Perles 9_3 real symmetric orthogonal, Tr=0, exact zero pattern Z(P_Perles, 3, 0))
+  3. Y_18 in O(18) (Perles 9-point, 9-line 28-incidence real symmetric orthogonal, Tr=0)
   4. Y_19^(+1), Y_19^(-1) in O(19) (Perles extensions, Tr=+1 and Tr=-1)
-  5. Y_16^(NF) in O(16) (Non-Fano 7_3^- positive-instance ETR reduction witness)
 """
 
 import json
@@ -35,11 +36,12 @@ def cayley_mp(K_sp):
 
 
 def max_abs_diff(M1, M2):
+    """Entrywise max-norm ||M1 - M2||_max = max_{i,j} |(M1 - M2)_{ij}|."""
     r, c = M1.rows, M1.cols
     return max(abs(M1[i, j] - M2[i, j]) for i in range(r) for j in range(c))
 
 
-def check_pattern(M, Z, zero_tol=mp.mpf("1e-50"), nz_tol=mp.mpf("1e-5")):
+def check_pattern(M, Z, zero_tol=mp.mpf("1e-55"), nz_tol=mp.mpf("1e-4")):
     n = M.rows
     assert M.cols == n and len(Z) == n
     max_zero = mp.mpf("0")
@@ -144,7 +146,10 @@ def verify_maclane_hp():
     max_z, min_nz = check_pattern(X16, Z16)
     assert herm_err < mp.mpf("1e-55") and unit_err < mp.mpf("1e-55") and tr_err < mp.mpf("1e-55")
 
-    # Also verify n=17 extensions (Tr = +1 and Tr = -1)
+    min_B1_val = min(abs(B1[i, j]) for i in range(8) for j in range(5))
+    min_B2_val = min(abs(B2[i, j]) for i in range(8) for j in range(3))
+    min_D_val = min(abs(D[i, j]) for i in range(3) for j in range(3))
+
     K3_4 = sp.Matrix([
         [0, 1, 2, -2], [-1, 0, 3, 1], [-2, -3, 0, 2], [2, -1, -2, 0],
     ]) * sp.Rational(1, 3)
@@ -172,11 +177,21 @@ def verify_maclane_hp():
         for i in range(4):
             for j in range(4):
                 X17[13 + i, 13 + j] = D4[i, j]
+        herr = max_abs_diff(X17, X17.transpose_conj())
         uerr = max_abs_diff(X17 * X17.transpose_conj(), mp.eye(17))
         terr = abs(sum(X17[i, i] for i in range(17)) - sign)
         mz, mnz = check_pattern(X17, build_Z_pattern(P_ml, 3, 1))
-        assert uerr < mp.mpf("1e-55") and terr < mp.mpf("1e-55")
-        ext17[str(sign)] = {"unit_err": mp.nstr(uerr, 6), "tr_err": mp.nstr(terr, 6), "min_nz": mp.nstr(mnz, 10)}
+        assert herr < mp.mpf("1e-55") and uerr < mp.mpf("1e-55") and terr < mp.mpf("1e-55")
+        ext17[str(sign)] = {
+            "herm_err": mp.nstr(herr, 6),
+            "unit_err": mp.nstr(uerr, 6),
+            "tr_err": mp.nstr(terr, 6),
+            "max_zero": mp.nstr(mz, 6),
+            "min_B1": mp.nstr(min_B1_val, 15),
+            "min_B2": mp.nstr(min(abs(B2_4[i, j]) for i in range(8) for j in range(4)), 15),
+            "min_D": mp.nstr(min(abs(D4[i, j]) for i in range(4) for j in range(4)), 15),
+            "min_nz": mp.nstr(mnz, 15),
+        }
 
     return {
         "n": 16,
@@ -184,10 +199,10 @@ def verify_maclane_hp():
         "unit_err": mp.nstr(unit_err, 6),
         "tr_err": mp.nstr(tr_err, 6),
         "max_zero": mp.nstr(max_z, 6),
-        "min_nz": mp.nstr(min_nz, 12),
-        "min_B1": mp.nstr(min(abs(B1[i, j]) for i in range(8) for j in range(5)), 12),
-        "min_B2": mp.nstr(min(abs(B2[i, j]) for i in range(8) for j in range(3)), 12),
-        "min_D": mp.nstr(min(abs(D[i, j]) for i in range(3) for j in range(3)), 12),
+        "min_nz": mp.nstr(min_nz, 15),
+        "min_B1": mp.nstr(min_B1_val, 15),
+        "min_B2": mp.nstr(min_B2_val, 15),
+        "min_D": mp.nstr(min_D_val, 15),
         "ext_n17": ext17,
     }
 
@@ -272,6 +287,10 @@ def verify_perles_hp():
     max_z, min_nz = check_pattern(Y18, Z18)
     assert sym_err < mp.mpf("1e-55") and orth_err < mp.mpf("1e-55") and tr_err < mp.mpf("1e-55")
 
+    min_B1_val = min(abs(B1[i, j]) for i in range(9) for j in range(6))
+    min_B2_val = min(abs(B2[i, j]) for i in range(9) for j in range(3))
+    min_D_val = min(abs(D[i, j]) for i in range(3) for j in range(3))
+
     K3_4 = sp.Matrix([
         [0, 1, 2, -2], [-1, 0, 3, 1], [-2, -3, 0, 2], [2, -1, -2, 0],
     ]) * sp.Rational(1, 3)
@@ -299,11 +318,21 @@ def verify_perles_hp():
         for i in range(4):
             for j in range(4):
                 Y19[15 + i, 15 + j] = D4[i, j]
+        serr = max_abs_diff(Y19, Y19.T)
         oerr = max_abs_diff(Y19 * Y19.T, mp.eye(19))
         terr = abs(sum(Y19[i, i] for i in range(19)) - sign)
         mz, mnz = check_pattern(Y19, build_Z_pattern(P_p, 3, 1))
-        assert oerr < mp.mpf("1e-55") and terr < mp.mpf("1e-55")
-        ext19[str(sign)] = {"orth_err": mp.nstr(oerr, 6), "tr_err": mp.nstr(terr, 6), "min_nz": mp.nstr(mnz, 10)}
+        assert serr < mp.mpf("1e-55") and oerr < mp.mpf("1e-55") and terr < mp.mpf("1e-55")
+        ext19[str(sign)] = {
+            "sym_err": mp.nstr(serr, 6),
+            "orth_err": mp.nstr(oerr, 6),
+            "tr_err": mp.nstr(terr, 6),
+            "max_zero": mp.nstr(mz, 6),
+            "min_B1": mp.nstr(min_B1_val, 15),
+            "min_B2": mp.nstr(min(abs(B2_4[i, j]) for i in range(9) for j in range(4)), 15),
+            "min_D": mp.nstr(min(abs(D4[i, j]) for i in range(4) for j in range(4)), 15),
+            "min_nz": mp.nstr(mnz, 15),
+        }
 
     return {
         "n": 18,
@@ -311,10 +340,10 @@ def verify_perles_hp():
         "orth_err": mp.nstr(orth_err, 6),
         "tr_err": mp.nstr(tr_err, 6),
         "max_zero": mp.nstr(max_z, 6),
-        "min_nz": mp.nstr(min_nz, 12),
-        "min_B1": mp.nstr(min(abs(B1[i, j]) for i in range(9) for j in range(6)), 12),
-        "min_B2": mp.nstr(min(abs(B2[i, j]) for i in range(9) for j in range(3)), 12),
-        "min_D": mp.nstr(min(abs(D[i, j]) for i in range(3) for j in range(3)), 12),
+        "min_nz": mp.nstr(min_nz, 15),
+        "min_B1": mp.nstr(min_B1_val, 15),
+        "min_B2": mp.nstr(min_B2_val, 15),
+        "min_D": mp.nstr(min_D_val, 15),
         "ext_n19": ext19,
     }
 

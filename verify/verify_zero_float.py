@@ -4,9 +4,11 @@ Zero-float exact algebraic & integer-bracketed interval verification suite for:
    ETR-Completeness of Orthogonal Support Realizability"
 
 AST audit target: (0 float calls, 0 float literals, 0 float-module imports).
-All algebraic identities are proved over Q, Q(sqrt(3), i), and Q(sqrt(5));
-all non-vanishing certificates for radical entries use pure integer Fraction
-intervals bracketed via exact integer square roots.
+All unnormalized algebraic identities are proved over Q, Q(sqrt(3), i), and Q(sqrt(5));
+all strict non-vanishing lower bounds for normalized radical entries use outward-rounded
+pure-integer Fraction intervals bracketed via exact integer square roots at scale 10^35,
+and every exported decimal lower bound uses exact integer floor truncation (strictly <=
+the interval lower endpoint).
 """
 
 import ast
@@ -17,7 +19,7 @@ import sympy as sp
 
 
 # ---------------------------------------------------------------------------
-# 0. Self-AST check + Pure-Integer Square Root & Rational Interval Arithmetic
+# 0. Pure-Integer Square Root, Outward-Rounded Intervals & Exact Floor Format
 # ---------------------------------------------------------------------------
 
 def int_isqrt(n: int) -> int:
@@ -32,6 +34,21 @@ def int_isqrt(n: int) -> int:
         if y >= x:
             return x
         x = y
+
+
+def floor_decimal_str(q: Fraction, decimals: int = 12) -> str:
+    """
+    Exact outward-safe decimal floor string with `decimals` fractional digits.
+    Guarantees 0 < Fraction(result) <= q strictly by integer floor division.
+    """
+    assert q > 0
+    scale = 10 ** decimals
+    scaled = (q.numerator * scale) // q.denominator
+    assert scaled > 0, f"Lower bound {q} too small for {decimals} decimal places"
+    assert Fraction(scaled, scale) <= q
+    whole = scaled // scale
+    frac = scaled % scale
+    return f"{whole}.{frac:0{decimals}d}"
 
 
 class IVal:
@@ -80,7 +97,7 @@ class IVal:
         return Fraction(0, 1)
 
 
-def ival_sqrt_frac(q: Fraction, scale_pow10: int = 30) -> IVal:
+def ival_sqrt_frac(q: Fraction, scale_pow10: int = 35) -> IVal:
     """Certified rational interval [lo, hi] enclosing sqrt(q) for Fraction q > 0."""
     assert q > 0
     S = 10 ** scale_pow10
@@ -93,7 +110,7 @@ def ival_sqrt_frac(q: Fraction, scale_pow10: int = 30) -> IVal:
     return IVal(lo, hi)
 
 
-def ival_sqrt(iv: IVal, scale_pow10: int = 30) -> IVal:
+def ival_sqrt(iv: IVal, scale_pow10: int = 35) -> IVal:
     """Certified rational interval enclosing sqrt([lo, hi]) for lo > 0."""
     assert iv.lo > 0
     lo_iv = ival_sqrt_frac(iv.lo, scale_pow10)
@@ -243,7 +260,7 @@ def build_Z_pattern(P: list[list[int]], r: int, k: int) -> list[list[int]]:
 
 
 # ---------------------------------------------------------------------------
-# 3. Verify Elementary Algebraic Obstructions (Lemmas 2.1 and 3.1)
+# 3. Verify Elementary Algebraic Obstructions (Lemmas 4.1 and 5.1)
 # ---------------------------------------------------------------------------
 
 def verify_algebraic_obstructions():
@@ -285,7 +302,8 @@ def verify_algebraic_obstructions():
     p6 = sp.Matrix([a, 1, 0])
     det_p2 = sp.expand(sp.Matrix([p3_sub.T, p4.T, p6.T]).det())
     assert det_p2 == a**2 - a - 1
-    # Exact projective-frame elimination on P_Perles[{8,7,4},{8,7,4}] = I_3:
+
+    # Direct projective-frame elimination on P_Perles[(8,7,4),(8,7,4)] = I_3
     u2_p = sp.Matrix([a, 0, 1])
     u3_p = sp.Matrix([1, b, 1])
     u5_p = sp.Matrix([1, 1, 0])
@@ -298,11 +316,13 @@ def verify_algebraic_obstructions():
         "maclane_det_poly": str(det_ml),
         "perles_det1_poly": str(det_p1),
         "perles_det2_poly": str(det_p2),
+        "perles_frame_eq1": str(eq1_p),
+        "perles_frame_eq2": str(eq2_p),
     }
 
 
 # ---------------------------------------------------------------------------
-# 4. Exact Zero-Float Verification of MacLane X_16 in U(16) (and n=17)
+# 4. Exact Zero-Float Verification of MacLane X_16 and X_17^(+/-1)
 # ---------------------------------------------------------------------------
 
 def verify_maclane_x16():
@@ -320,6 +340,13 @@ def verify_maclane_x16():
         [1, -w, 0],
         [1, -w**2, 0],
     ]).applyfunc(sp.expand)
+
+    # Disjoint basis determinant verification (Theorem 4.2)
+    det_b1 = sp.expand(U_ml.extract([0, 2, 5], [0, 1, 2]).det())
+    det_b2 = sp.expand(U_ml.extract([1, 3, 6], [0, 1, 2]).det())
+    assert sp.expand(det_b1 - (w - 1)) == 0 and det_b1 != 0
+    assert sp.expand(det_b2 - (1 - w)) == 0 and det_b2 != 0
+
     M_ml = sp.Matrix([[1, 1, 1], [1, 1, -2], [1, -2, 1]])
     G_ml = (U_ml.H * U_ml).applyfunc(sp.expand)
     assert G_ml == sp.Matrix([[6, 0, 0], [0, 5, 1], [0, 1, 5]])
@@ -410,7 +437,7 @@ def verify_maclane_x16():
                 im_acc = im_acc + i_iv * coeff
             lb_sq = re_acc.abs_lower() ** 2 + im_acc.abs_lower() ** 2
             assert lb_sq > 0, f"B1_ml[{i},{j}] not certified nonzero"
-            lb = ival_sqrt_frac(lb_sq, 20).lo
+            lb = ival_sqrt_frac(lb_sq, 25).lo
             if min_B1_lb is None or lb < min_B1_lb:
                 min_B1_lb = lb
 
@@ -428,7 +455,7 @@ def verify_maclane_x16():
                 im_acc = im_acc + i_iv * coeff
             lb_sq = re_acc.abs_lower() ** 2 + im_acc.abs_lower() ** 2
             assert lb_sq > 0, f"B2_ml[{i},{j}] not certified nonzero"
-            lb = ival_sqrt_frac(lb_sq, 20).lo
+            lb = ival_sqrt_frac(lb_sq, 25).lo
             if min_B2_lb is None or lb < min_B2_lb:
                 min_B2_lb = lb
 
@@ -446,37 +473,57 @@ def verify_maclane_x16():
         [2, -1, -2, 0],
     ]) * sp.Rational(1, 3)
     Q3_4 = cayley(K3_4)
-    ext17_ok = {}
+
+    # Certified B2 lower bound for n=17 (identical for Tr=+1 and Tr=-1)
+    min_B2_17_lb = None
+    for i in range(8):
+        for j in range(4):
+            re_acc = IVal(Fraction(0, 1))
+            im_acc = IVal(Fraction(0, 1))
+            for k in range(3):
+                r_iv, i_iv = to_complex_iv(W1_raw[i, k])
+                coeff = inv_sqrt_n1[k] * sq_ivs[k] * IVal(frac_from_sympy(Q3_4[k, j]))
+                re_acc = re_acc + r_iv * coeff
+                im_acc = im_acc + i_iv * coeff
+            lb_sq = re_acc.abs_lower() ** 2 + im_acc.abs_lower() ** 2
+            assert lb_sq > 0
+            lb = ival_sqrt_frac(lb_sq, 25).lo
+            if min_B2_17_lb is None or lb < min_B2_17_lb:
+                min_B2_17_lb = lb
+
+    ext17_cert = {}
     for sign in (1, -1):
         Delta4 = sp.diag(-sp.sqrt(3) / 4, sp.sqrt(3) / 4, -sp.Rational(1, 2), sp.Integer(sign))
         D4 = (Q3_4.T * Delta4 * Q3_4).applyfunc(sp.expand)
-        assert all(eval_qsqrt_d(D4[i, j], 3, sqrt3_iv).abs_lower() > 0 for i in range(4) for j in range(4))
-        for i in range(8):
+        min_D17_lb = None
+        for i in range(4):
             for j in range(4):
-                re_acc = IVal(Fraction(0, 1))
-                im_acc = IVal(Fraction(0, 1))
-                for k in range(3):
-                    r_iv, i_iv = to_complex_iv(W1_raw[i, k])
-                    coeff = inv_sqrt_n1[k] * sq_ivs[k] * IVal(frac_from_sympy(Q3_4[k, j]))
-                    re_acc = re_acc + r_iv * coeff
-                    im_acc = im_acc + i_iv * coeff
-                assert re_acc.abs_lower() ** 2 + im_acc.abs_lower() ** 2 > 0
-        ext17_ok[sign] = True
+                lb = eval_qsqrt_d(D4[i, j], 3, sqrt3_iv).abs_lower()
+                assert lb > 0
+                if min_D17_lb is None or lb < min_D17_lb:
+                    min_D17_lb = lb
+        ext17_cert[str(sign)] = {
+            "min_B1_lb": floor_decimal_str(min_B1_lb, 12),
+            "min_B2_lb": floor_decimal_str(min_B2_17_lb, 12),
+            "min_D_lb": floor_decimal_str(min_D17_lb, 12),
+        }
 
     return {
         "n": 16,
         "P_ml_zeros": zeros_ml,
         "Z_16_zeros": sum(1 - build_Z_pattern(P_ml, 3, 0)[i][j] for i in range(16) for j in range(16)),
-        "min_B1_lb": str(min_B1_lb.limit_denominator(10**8)),
-        "min_B2_lb": str(min_B2_lb.limit_denominator(10**8)),
-        "min_D_lb": str(min_D_lb.limit_denominator(10**8)),
+        "Z_17_zeros": sum(1 - build_Z_pattern(P_ml, 3, 1)[i][j] for i in range(17) for j in range(17)),
+        "min_B1_lb": floor_decimal_str(min_B1_lb, 12),
+        "min_B2_lb": floor_decimal_str(min_B2_lb, 12),
+        "min_D_lb": floor_decimal_str(min_D_lb, 12),
         "fully_indecomposable_n": fi_ml,
-        "ext_n17_traces_certified": ext17_ok,
+        "ext_n17": ext17_cert,
     }
 
 
 # ---------------------------------------------------------------------------
-# 5. Exact Zero-Float Verification of Perles Y_18 in O(18) (and n=19)
+# 5. Exact Zero-Float Verification of Perles Y_18 and Y_19^(+/-1)
+#    (Perles 9-point, 9-line non-rational configuration with 28 incidences)
 # ---------------------------------------------------------------------------
 
 def verify_perles_y18():
@@ -493,6 +540,13 @@ def verify_perles_y18():
         [0, 1, 0],
         [1, 0, 0],
     ])
+
+    # Disjoint basis determinant verification (Theorem 5.2)
+    det_p_b1 = sp.expand(U_p.extract([0, 7, 8], [0, 1, 2]).det())
+    det_p_b2 = sp.expand(U_p.extract([1, 4, 6], [0, 1, 2]).det())
+    assert det_p_b1 == -1 and det_p_b1 != 0
+    assert sp.expand(det_p_b2 - (-1 - phi)) == 0 and det_p_b2 != 0
+
     M_p = sp.Matrix([
         [phi - 1, 0, 0],
         [0, 1, -1],
@@ -591,7 +645,7 @@ def verify_perles_y18():
     D_p = (-Q2_p.T * Lam_p * Q2_p).applyfunc(sp.simplify)
     assert D_p == D_p.T
     min_D_p = min(abs(frac_from_sympy(D_p[i, j])) for i in range(3) for j in range(3))
-    assert min_D_p > 0
+    assert min_D_p == Fraction(4, 405)
 
     sqrt_d_ivs = [ival_sqrt(eval_qsqrt_d(di, 5, sqrt5_iv), 35) for di in d_exact]
     inv_sqrt_d_ivs = [iv.inv() for iv in sqrt_d_ivs]
@@ -639,30 +693,44 @@ def verify_perles_y18():
         [2, -1, -2, 0],
     ]) * sp.Rational(1, 3)
     Q3_4 = cayley(K3_4)
-    ext19_ok = {}
+
+    min_B2_19_lb = None
+    for i in range(9):
+        for j in range(4):
+            acc = IVal(Fraction(0, 1))
+            for k in range(3):
+                val_iv = eval_qsqrt_d(W_eig[i, k], 5, sqrt5_iv)
+                acc = acc + val_iv * inv_sqrt_n1_ivs[k] * sq_p_ivs[k] * IVal(frac_from_sympy(Q3_4[k, j]))
+            entry_iv = sqrt_d_ivs[i] * acc
+            lb = entry_iv.abs_lower()
+            assert lb > 0
+            if min_B2_19_lb is None or lb < min_B2_19_lb:
+                min_B2_19_lb = lb
+
+    ext19_cert = {}
     for sign in (1, -1):
         Delta4 = sp.diag(sp.Rational(3, 5), sp.Rational(-4, 5), sp.Rational(-3, 5), sp.Integer(sign))
         D4 = (Q3_4.T * Delta4 * Q3_4).applyfunc(sp.simplify)
-        assert all(D4[i, j] != 0 for i in range(4) for j in range(4))
-        for i in range(9):
-            for j in range(4):
-                acc = IVal(Fraction(0, 1))
-                for k in range(3):
-                    val_iv = eval_qsqrt_d(W_eig[i, k], 5, sqrt5_iv)
-                    acc = acc + val_iv * inv_sqrt_n1_ivs[k] * sq_p_ivs[k] * IVal(frac_from_sympy(Q3_4[k, j]))
-                entry_iv = sqrt_d_ivs[i] * acc
-                assert entry_iv.abs_lower() > 0
-        ext19_ok[sign] = True
+        min_D19_exact = min(abs(frac_from_sympy(D4[i, j])) for i in range(4) for j in range(4))
+        assert min_D19_exact > 0
+        ext19_cert[str(sign)] = {
+            "min_B1_lb": floor_decimal_str(min_B1_lb, 12),
+            "min_B2_lb": floor_decimal_str(min_B2_19_lb, 12),
+            "min_D_exact": str(min_D19_exact),
+            "min_D_lb": floor_decimal_str(min_D19_exact, 12),
+        }
 
     return {
         "n": 18,
         "P_perles_zeros": zeros_p,
         "Z_18_zeros": sum(1 - build_Z_pattern(P_p, 3, 0)[i][j] for i in range(18) for j in range(18)),
-        "min_B1_lb": str(min_B1_lb.limit_denominator(10**8)),
-        "min_B2_lb": str(min_B2_lb.limit_denominator(10**8)),
+        "Z_19_zeros": sum(1 - build_Z_pattern(P_p, 3, 1)[i][j] for i in range(19) for j in range(19)),
+        "min_B1_lb": floor_decimal_str(min_B1_lb, 12),
+        "min_B2_lb": floor_decimal_str(min_B2_lb, 12),
         "min_D_exact": str(min_D_p),
+        "min_D_lb": floor_decimal_str(min_D_p, 12),
         "fully_indecomposable_n": fi_p,
-        "ext_n19_traces_certified": ext19_ok,
+        "ext_n19": ext19_cert,
     }
 
 

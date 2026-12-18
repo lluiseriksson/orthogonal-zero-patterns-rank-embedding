@@ -57,8 +57,8 @@ def plot_fig1(Z16, Z18, out_dir):
     fig, axes = plt.subplots(1, 2, figsize=(9.2, 4.3), dpi=300)
 
     specs = [
-        (axes[0], Z16, 8, 5, 3, r"(a) MacLane $8_3$ Pattern $Z(P_{\mathrm{ML}}, 3, 0)$ ($16\times 16$, 79 zeros)"),
-        (axes[1], Z18, 9, 6, 3, r"(b) Perles $9_3$ Pattern $Z(P_{\mathrm{Perles}}, 3, 0)$ ($18\times 18$, 100 zeros)"),
+        (axes[0], Z16, 8, 5, 3, r"(a) MacLane $8_3$ Pattern $\mathcal{Z}(P_{\mathrm{ML}}, 3, 0)$ ($16\times 16$, 79 zeros)"),
+        (axes[1], Z18, 9, 6, 3, r"(b) Perles (9,9) Pattern $\mathcal{Z}(P_{\mathrm{Perles}}, 3, 0)$ ($18\times 18$, 100 zeros)"),
     ]
 
     for ax, Z, m, mr, r, title in specs:

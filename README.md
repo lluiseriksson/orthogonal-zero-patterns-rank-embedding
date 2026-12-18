@@ -17,7 +17,7 @@ Companion verification suite, exact rational certificates, high-precision checks
 |---|---|---|
 | Zero-float exact algebra | `verify/verify_zero_float.py` | AST `(0,0,0)`; symbolic obstructions; exact identities & integer-interval non-vanishing for `X_16`, `X_17^(+/-1)`, `Y_18`, `Y_19^(+/-1)`; Brualdi-Ryser full indecomposability for `n = 16..20` (MacLane) and `n = 18..22` (Perles); Non-Fano `7_3^-` witness (`n = 16`). |
 | 60-digit precision | `verify/hp_check.py` | 60-digit `mpmath` unitarity/orthogonality, symmetry, trace, zero residuals (`< 1e-61`), and nonzero margins for `X_16`, `X_17^(+/-1)`, `Y_18`, `Y_19^(+/-1)`. |
-| Adversarial unit tests | `tests/test_orthogonal_patterns.py` | 11 `pytest -W error` tests (5 positive + 6 adversarial negative controls). |
+| Adversarial unit tests | `tests/test_orthogonal_patterns.py` | 11 `pytest -W error` tests (6 positive + 6 adversarial negative controls). |
 | LaTeX parity audit | `verify/check_tex_parity.py` | Parses actual table cells and SHA-256 digests in `paper/main.tex` against reports and LF files on disk. |
 | Pure-`Init` Lean 4.36.0 | `lean/OrthogonalZeroPatterns.lean` | 23 audited theorems (`-DwarningAsError=true`, `leanchecker --fresh`, zero `sorry`/`admit`/`native_decide`, standard axioms subset of `{propext, Quot.sound}`, zero `Classical.choice`). |
 
