@@ -52,8 +52,10 @@ jobs:
           python3 - <<'PY'
           import re
           src = open("OrthogonalZeroPatterns.lean", "r", encoding="utf-8").read()
-          for bad in ("sorry", "admit", "native_decide", "axiom "):
-              assert re.search(rf"\b{bad.strip()}\b", src) is None, f"Forbidden token: {bad}"
+          code = re.sub(r"/-.*?-/", "", src, flags=re.S)
+          code = re.sub(r"--[^\n]*", "", code)
+          for bad in ("sorry", "admit", "native_decide", "axiom"):
+              assert re.search(rf"\b{bad}\b", code) is None, f"Forbidden token in code: {bad}"
           log = open("/tmp/axioms.log", "r", encoding="utf-8").read()
           lines = [ln.strip() for ln in log.splitlines() if ln.strip()]
           assert len(lines) == 23, f"Expected 23 audited theorems, got {len(lines)}"
