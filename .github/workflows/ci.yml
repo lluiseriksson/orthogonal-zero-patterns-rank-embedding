@@ -1,0 +1,69 @@
+name: Verification CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python-and-checksums:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify LF SHA-256 manifest
+        run: sha256sum --check SHA256SUMS
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: pip install sympy mpmath pytest matplotlib
+
+      - name: Run zero-float exact verification
+        run: python verify/verify_zero_float.py
+
+      - name: Run 60-digit mpmath verification
+        run: python verify/hp_check.py
+
+      - name: Run adversarial pytest suite
+        run: pytest -W error tests/
+
+      - name: Run LaTeX parity audit
+        run: python verify/check_tex_parity.py
+
+  lean4-verification:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan and Lean 4.36.0
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Build Lean 4.36.0, run leanchecker, and audit axioms
+        run: |
+          cd lean
+          lake build
+          lake env leanchecker --fresh OrthogonalZeroPatterns
+          lake env lean AuditAxioms.lean | tee /tmp/axioms.log
+          python3 - <<'PY'
+          import re
+          src = open("OrthogonalZeroPatterns.lean", "r", encoding="utf-8").read()
+          for bad in ("sorry", "admit", "native_decide", "axiom "):
+              assert re.search(rf"\b{bad.strip()}\b", src) is None, f"Forbidden token: {bad}"
+          log = open("/tmp/axioms.log", "r", encoding="utf-8").read()
+          lines = [ln.strip() for ln in log.splitlines() if ln.strip()]
+          assert len(lines) == 23, f"Expected 23 audited theorems, got {len(lines)}"
+          allowed = {"propext", "Quot.sound"}
+          for ln in lines:
+              if "does not depend on any axioms" in ln:
+                  continue
+              m = re.search(r"depends on axioms:\s*\[([^\]]*)\]", ln)
+              assert m is not None, f"Unexpected audit line: {ln}"
+              axs = {a.strip() for a in m.group(1).split(",") if a.strip()}
+              assert axs <= allowed, f"Disallowed axioms in line: {ln}"
+          print("LEAN_AXIOM_AUDIT_PASS (23/23 theorems, axioms <= {propext, Quot.sound})")
+          PY

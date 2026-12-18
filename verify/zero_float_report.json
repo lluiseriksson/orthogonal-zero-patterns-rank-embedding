@@ -1,0 +1,57 @@
+{
+  "AST_AUDIT": [
+    0,
+    0,
+    0
+  ],
+  "obstructions": {
+    "maclane_det_poly": "-t**2 + t - 1",
+    "perles_det1_poly": "a - b",
+    "perles_det2_poly": "a**2 - a - 1"
+  },
+  "maclane_X16": {
+    "n": 16,
+    "P_ml_zeros": 24,
+    "Z_16_zeros": 79,
+    "min_B1_lb": "1843120/32198909",
+    "min_B2_lb": "1989330/57504071",
+    "min_D_lb": "4286915/55210204",
+    "fully_indecomposable_n": {
+      "16": true,
+      "17": true,
+      "18": true,
+      "19": true,
+      "20": true
+    },
+    "ext_n17_traces_certified": {
+      "1": true,
+      "-1": true
+    }
+  },
+  "perles_Y18": {
+    "n": 18,
+    "P_perles_zeros": 28,
+    "Z_18_zeros": 100,
+    "min_B1_lb": "289533/90431819",
+    "min_B2_lb": "2682111/85869185",
+    "min_D_exact": "4/405",
+    "fully_indecomposable_n": {
+      "18": true,
+      "19": true,
+      "20": true,
+      "21": true,
+      "22": true
+    },
+    "ext_n19_traces_certified": {
+      "1": true,
+      "-1": true
+    }
+  },
+  "nonfano_reduction": {
+    "m1": 7,
+    "m2": 9,
+    "n": 16,
+    "fully_indecomposable": true
+  },
+  "STATUS": "ZERO_FLOAT_ALL_PASS"
+}

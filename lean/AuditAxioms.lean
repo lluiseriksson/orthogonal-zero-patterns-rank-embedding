@@ -1,0 +1,29 @@
+import OrthogonalZeroPatterns
+
+open OrthogonalZeroPatterns
+open OrthogonalZeroPatterns.Block3
+open OrthogonalZeroPatterns.CommField
+
+#print axioms halmos_is_hermitian
+#print axioms halmos_is_involutory
+#print axioms nullity_block_orthogonality
+#print axioms right_unitary_star_injective
+#print axioms z_pattern_fully_indecomposable_bound
+#print axioms maclane_det_identity
+#print axioms maclane_sos_identity
+#print axioms maclane_impossible_over_ordered_field
+#print axioms perles_det1_identity
+#print axioms perles_det2_identity
+#print axioms perles_forces_golden_equation
+#print axioms perles_frame_det_identity
+#print axioms perles_frame_forces_golden_equation
+#print axioms int_no_golden_root
+#print axioms int_no_golden_root_any_nonzero
+#print axioms maclane_all_n_fully_indecomposable
+#print axioms perles_all_n_fully_indecomposable
+#print axioms P_ML_zero_count
+#print axioms P_Perles_zero_count
+#print axioms Z_ML_16_zero_count
+#print axioms Z_Perles_18_zero_count
+#print axioms maclane_M_G_commute
+#print axioms perles_pythagorean_identity
